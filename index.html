@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Meta etiquetas básicas solicitadas para producción -->
+    <meta name="description" content="Calculadora Pro: Una herramienta matemática con un diseño limpio, moderno e historial interactivo.">
+    <meta name="author" content="Jorge">
+    <!-- Nuevo título -->
+    <title>Calculadora Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- CSS Minificado y Embebido inline -->
+    <style>
+* {box-sizing: border-box;margin: 0;padding: 0;}
+body {font-family: 'Inter', sans-serif;min-height: 100vh;display: flex;flex-direction: column;justify-content: flex-start;align-items: center;background: #0d0d0f;color: #fff;overflow-y: auto;overflow-x: hidden;padding: 40px 20px;}
+.app-container {display: flex;flex-direction: column;align-items: center;gap: 20px;width: 100%;}
+.calculator {background: #1a1a1d;padding: 24px 20px;border-radius: 36px;box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255,255,255,0.05);width: 340px;border: 1px solid #2b2b2f;}
+.display {padding: 20px 10px;margin-bottom: 16px;text-align: right;height: 110px;display: flex;flex-direction: column;justify-content: space-between;}
+.previous-operand {font-size: 1rem;color: #888;min-height: 18px;letter-spacing: 1px;}
+.current-operand {font-size: 3.2rem;font-weight: 500;color: #fff;overflow: hidden;text-overflow: ellipsis;white-space: nowrap;letter-spacing: -1px;}
+.current-operand.error-text {color: #ff3333;font-size: 1.2rem;white-space: normal;line-height: 1.2;}
+.keypad {display: grid;grid-template-columns: repeat(4, 1fr);gap: 12px;}
+.btn {border: none;outline: none;background: #2b2b2f;color: #fff;font-size: 1.5rem;font-weight: 500;font-family: inherit;border-radius: 50%;aspect-ratio: 1;height: auto;cursor: pointer;transition: transform 0.15s cubic-bezier(0.4, 0.0, 0.2, 1), background-color 0.2s, box-shadow 0.2s;display: flex;justify-content: center;align-items: center;box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);}
+.btn:hover {background: #38383e;}
+.btn:active {transform: scale(0.88);box-shadow: 0 0px 4px rgba(0,0,0,0.4);}
+.btn-operator {background: #251e3e;color: #9d4edd;font-size: 1.7rem;}
+.btn-operator:hover {background: #2f2650;}
+.btn-clear, .btn-delete {background: #3e1e24;color: #ff4d4d;}
+.btn-clear:hover, .btn-delete:hover {background: #4c252d;}
+.btn-equals {grid-row: span 2;aspect-ratio: auto;border-radius: 40px;background: linear-gradient(135deg, #7b2cbf, #4361ee);color: #fff;font-weight: 600;font-size: 1.8rem;box-shadow: 0 8px 20px rgba(123, 44, 191, 0.4);}
+.btn-equals:hover {background: linear-gradient(135deg, #8a36d6, #5371f8);box-shadow: 0 10px 25px rgba(123, 44, 191, 0.5);}
+.span-2 {grid-column: span 2;width: 100%;aspect-ratio: auto;border-radius: 40px;}
+.history-container {background: #1a1a1d;border: 1px solid #2b2b2f;padding: 20px;border-radius: 24px;box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);width: 340px;}
+.history-header {display: flex;justify-content: space-between;align-items: center;margin-bottom: 12px;border-bottom: 1px solid #2b2b2f;padding-bottom: 12px;}
+.history-header h3 {font-weight: 500;font-size: 1.1rem;color: #ccc;}
+.btn-clear-history {background: #3e1e24;color: #ff4d4d;border: none;padding: 6px 14px;border-radius: 8px;cursor: pointer;font-size: 0.85rem;font-weight: 600;font-family: inherit;transition: transform 0.1s, background-color 0.2s;}
+.btn-clear-history:hover {background: #4c252d;}
+.btn-clear-history:active {transform: scale(0.92);}
+.history-list {list-style: none;max-height: 220px;overflow-y: auto;padding-right: 5px;}
+.history-list::-webkit-scrollbar {width: 6px;}
+.history-list::-webkit-scrollbar-thumb {background: #38383e;border-radius: 6px;}
+.history-item {font-size: 0.95rem;color: #aaa;padding: 10px 0;border-bottom: 1px solid #2b2b2f;display: flex;justify-content: space-between;align-items: center;}
+.history-item:last-child {border-bottom: none;}
+.history-expr {color: #777;font-size: 0.85rem;}
+.history-result {font-weight: 500;color: #fff;font-size: 1.05rem;}
+@media screen and (max-width: 400px) { .calculator, .history-container {width: 100%;margin: 0;border-radius: 28px;} .current-operand {font-size: 2.5rem;} body {padding: 20px 15px;} }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <main class="calculator">
+        <div class="display">
+            <!-- Screen to show previous operand and operation -->
+            <div class="previous-operand" id="previous-operand"></div>
+            <!-- Main screen to show current input -->
+            <div class="current-operand" id="current-operand">0</div>
+        </div>
+        <div class="keypad">
+            <!-- Row 1 -->
+            <button class="btn btn-clear action" id="clear">C</button>
+            <button class="btn btn-operator" data-action="divide">/</button>
+            <button class="btn btn-operator" data-action="multiply">*</button>
+            <button class="btn btn-delete action" id="delete">⌫</button>
+            
+            <!-- Row 2 -->
+            <button class="btn btn-number">7</button>
+            <button class="btn btn-number">8</button>
+            <button class="btn btn-number">9</button>
+            <button class="btn btn-operator" data-action="subtract">-</button>
+            
+            <!-- Row 3 -->
+            <button class="btn btn-number">4</button>
+            <button class="btn btn-number">5</button>
+            <button class="btn btn-number">6</button>
+            <button class="btn btn-operator" data-action="add">+</button>
+            
+            <!-- Row 4 -->
+            <button class="btn btn-number">1</button>
+            <button class="btn btn-number">2</button>
+            <button class="btn btn-number">3</button>
+            <button class="btn btn-equals equals" id="equals">=</button>
+            
+            <!-- Row 5 -->
+            <button class="btn btn-number span-2">0</button>
+            <button class="btn btn-number">.</button>
+        </div>
+        </main>
+        
+        <div class="history-container">
+            <div class="history-header">
+                <h3>Historial</h3>
+                <button class="btn-clear-history" id="clear-history">Limpiar historial</button>
+            </div>
+            <ul class="history-list" id="history-list"></ul>
+        </div>
+    </div>
+
+    <!-- JS Minificado y Embebido inline -->
+    <script>
+const ERROR_DIV_ZERO='Error: No se puede dividir entre 0';class Calculator{constructor(p,c,h){this.previousOperandTextElement=p;this.currentOperandTextElement=c;this.historyListElement=h;this.history=[];this.clear();} clear(){this.currentOperand='0';this.previousOperand='';this.operation=undefined;} delete(){if(this.currentOperand===ERROR_DIV_ZERO){this.clear();return;} let cs=this.currentOperand.toString();if(cs.length===1||(cs.length===2&&cs.startsWith('-'))){this.currentOperand='0';return;} this.currentOperand=cs.slice(0,-1);} appendNumber(n){if(this.currentOperand===ERROR_DIV_ZERO)this.clear();if(n==='.'&&this.currentOperand.toString().includes('.'))return;if(this.currentOperand==='0'&&n!=='.'){this.currentOperand=n.toString();return;} this.currentOperand=this.currentOperand.toString()+n.toString();} chooseOperation(op){if(this.currentOperand===ERROR_DIV_ZERO)return;if(this.currentOperand===''&&this.previousOperand==='')return;if(this.currentOperand===''){this.operation=op;return;} if(this.previousOperand!=='')this.compute();this.operation=op;this.previousOperand=this.currentOperand;this.currentOperand='';} compute(){let c;const p=parseFloat(this.previousOperand);const curr=parseFloat(this.currentOperand);if(isNaN(p)||isNaN(curr))return;switch(this.operation){case '+':c=p+curr;break;case '-':c=p-curr;break;case '*':c=p*curr;break;case '/':case '÷':c=curr===0?ERROR_DIV_ZERO:p/curr;break;default:return;} const ps=this.getDisplayNumber(this.previousOperand);const cs=this.getDisplayNumber(this.currentOperand);let dOp=this.operation;if(dOp==='*')dOp='×';if(dOp==='/')dOp='÷';const expr=`${ps} ${dOp} ${cs}`;if(typeof c==='number'){c=Math.round(c*1e10)/1e10;this.currentOperand=c.toString();}else{this.currentOperand=c;} if(this.currentOperand!==ERROR_DIV_ZERO){this.addHistory(expr,this.getDisplayNumber(this.currentOperand));} this.operation=undefined;this.previousOperand='';} addHistory(expr,res){this.history.unshift({expression:expr,result:res});if(this.history.length>10)this.history.pop();this.updateHistoryDisplay();} clearHistory(){this.history=[];this.updateHistoryDisplay();} updateHistoryDisplay(){this.historyListElement.innerHTML='';this.history.forEach(i=>{const li=document.createElement('li');li.classList.add('history-item');li.innerHTML=`<span class="history-expr">${i.expression} =</span> <span class="history-result">${i.result}</span>`;this.historyListElement.appendChild(li);});} getDisplayNumber(n){if(n===ERROR_DIV_ZERO)return n;if(n===''||n===undefined)return '';const sn=n.toString();const id=parseFloat(sn.split('.')[0]);const dd=sn.split('.')[1];let intD;if(isNaN(id)){intD='';}else{intD=id.toLocaleString('en',{maximumFractionDigits:0});} if(dd!=null)return `${intD}.${dd}`;return intD;} updateDisplay(){if(this.currentOperand===ERROR_DIV_ZERO){this.currentOperandTextElement.classList.add('error-text');}else{this.currentOperandTextElement.classList.remove('error-text');} if(this.currentOperand===''){this.currentOperandTextElement.innerText='0';if(this.previousOperand!=='')this.currentOperandTextElement.innerText='';}else{this.currentOperandTextElement.innerText=this.getDisplayNumber(this.currentOperand);} if(this.operation!=null){let dOp=this.operation;if(dOp==='*')dOp='×';if(dOp==='/')dOp='÷';this.previousOperandTextElement.innerText=`${this.getDisplayNumber(this.previousOperand)} ${dOp}`;}else{this.previousOperandTextElement.innerText='';}}} const nb=document.querySelectorAll('.btn-number');const ob=document.querySelectorAll('.btn-operator');const eqb=document.querySelector('.btn-equals');const db=document.querySelector('.btn-delete');const cb=document.querySelector('.btn-clear');const po=document.querySelector('.previous-operand');const co=document.querySelector('.current-operand');const hle=document.getElementById('history-list');const chb=document.getElementById('clear-history');const calc=new Calculator(po,co,hle);nb.forEach(b=>{b.addEventListener('click',()=>{calc.appendNumber(b.innerText);calc.updateDisplay();});});ob.forEach(b=>{b.addEventListener('click',()=>{calc.chooseOperation(b.innerText);calc.updateDisplay();});});eqb.addEventListener('click',()=>{calc.compute();calc.updateDisplay();});cb.addEventListener('click',()=>{calc.clear();calc.updateDisplay();});db.addEventListener('click',()=>{calc.delete();calc.updateDisplay();});chb.addEventListener('click',()=>{calc.clearHistory();});document.addEventListener('keydown',e=>{if((e.key>=0&&e.key<=9)||e.key==='.'){calc.appendNumber(e.key);calc.updateDisplay();} if(e.key==='='||e.key==='Enter'){e.preventDefault();calc.compute();calc.updateDisplay();} if(e.key==='Backspace'){calc.delete();calc.updateDisplay();} if(e.key==='Escape'){calc.clear();calc.updateDisplay();} if(e.key==='+'||e.key==='-'||e.key==='*'||e.key==='/'){calc.chooseOperation(e.key);calc.updateDisplay();}});
+    </script>
+</body>
+</html>
